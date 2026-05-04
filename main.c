@@ -8,14 +8,48 @@
 
 FILE *fp;
 
-typedef struct
+typedef struct Contact
 {
     char name[MAX_NAME];
     char phone_number[MAX_PHONE];
     struct Contact *next;
 } Contact;
 
-void addContact(Contact **head)
+void LoadFromFile(Contact **head)
+{
+    FILE *fp = fopen("contact.json", "r");
+
+    if (fp == NULL)
+    {
+        return;
+    }
+
+    char line[200];
+    Contact *NewNode = NULL;
+
+    while (fgets(line, sizeof(line), fp) != NULL)
+    {
+        char *namepos = strstr(line, "\"name\": \"");
+        if (namepos != NULL)
+        {
+            NewNode = (Contact *)malloc(sizeof(Contact));
+            if (NewNode == NULL)
+            {
+                break;
+            }
+            sscanf(namepos, "\"name\": \"%[^\"]\"", NewNode->name);
+        }
+        char *phonepos = strstr(line, "\"phone\": \"");
+        if (phonepos != NULL && NewNode != NULL)
+        {
+            sscanf(phonepos, "\"phone\": \"%[^\"]\"", NewNode->phone_number);
+            NewNode->next = *head;
+            *head = NewNode;
+        }
+    }
+    fclose(fp);
+}
+void AddContact(Contact **head)
 {
     Contact *NewNode = (Contact *)malloc(sizeof(Contact));
     if (NewNode == NULL)
@@ -27,13 +61,12 @@ void addContact(Contact **head)
     printf("Enter name: ");
     getchar();
     fgets(NewNode->name, MAX_NAME, stdin);
-    NewNode->name[strspn(NewNode->name, "\n")] = '\0 ';
+    NewNode->name[strcspn(NewNode->name, "\n")] = '\0';
 
     // Get new phone number from user
     printf("Enter phone number: ");
-    getchar();
     fgets(NewNode->phone_number, MAX_PHONE, stdin);
-    NewNode->phone_number[strspn(NewNode->phone_number, "\n")] = '\0 ';
+    NewNode->phone_number[strcspn(NewNode->phone_number, "\n")] = '\0';
 
     // Changes the head of the linked list
     NewNode->next = *head;
@@ -43,7 +76,7 @@ void addContact(Contact **head)
 void SaveAndExit(Contact *head)
 {
     FILE *fp = fopen("contacts.json", "w");
-    if (fp = NULL)
+    if (fp == NULL)
     {
         printf("Sorry, could not open the file.\n");
         return;
@@ -51,11 +84,11 @@ void SaveAndExit(Contact *head)
     fprintf(fp, "[\n");
     Contact *current = head;
 
-    while (current->next != NULL)
+    while (current != NULL)
     {
         fprintf(fp, "  {\n");
-        fprintf(fp, "    \"name\": \%s\", \n", current->name);
-        fprintf(fp, "    \"phone\": \%s\", \n", current->phone_number);
+        fprintf(fp, "    \"name\": %s\", \n", current->name);
+        fprintf(fp, "    \"phone\": %s\", \n", current->phone_number);
         fprintf(fp, " }");
         if (current->next != NULL)
         {
@@ -67,7 +100,7 @@ void SaveAndExit(Contact *head)
         }
         current = current->next;
     }
-    fprintf(fp, "[\n");
+    fprintf(fp, "]\n");
     fclose(fp);
     printf("All contacts saved to contacts.json");
 }
@@ -89,44 +122,32 @@ void DisplayAllContact(Contact *head)
     }
 }
 
-void SaveAndExit()
-{
-    FILE *fp = fopen("contacts.json", "a");
-    if (fp == NULL)
-    {
-        printf("Error: problem opening the file.");
-        return;
-    }
-    fseek(fp, 0, SEEK_END);
-    if (ftell(fp) == 0)
-    {
-        fprintf(fp, "[]\n");
-    }
-    else
-    {
-        fprintf(fp, "]\n");
-    }
-    fclose(fp);
-}
-
 int main()
 {
+    Contact *head = NULL;
     int choice = 0;
+    LoadFromFile(&head);
 
     while (choice != 3)
     {
-        printf("1.Add new contact: ");
-        printf("2.delete contact");
-        printf("3.Save and exit program");
+        printf("1.Add new contact:\n");
+        printf("2.Display all contacts\n");
+        printf("3.Save and exit program\n");
+        printf("Enter choice: ");
 
         scanf("%d", &choice);
+
         if (choice == 1)
         {
-            addContact();
+            AddContact(&head);
+        }
+        else if (choice == 2)
+        {
+            DisplayAllContact(head);
         }
         else if (choice == 3)
         {
-            SaveAndExit();
+            SaveAndExit(head);
         }
     }
 
